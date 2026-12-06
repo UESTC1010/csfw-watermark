@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import math
 import inspect
+from pathlib import Path
 from typing import Sequence
 
 from watermark import Distribution
@@ -32,6 +33,7 @@ class HFNextTokenModel:
             raise ValueError("temperature must be finite and positive")
         try:
             import torch
+            from huggingface_hub import snapshot_download
             from transformers import AutoModelForCausalLM, AutoTokenizer
         except ImportError as exc:
             raise RuntimeError("Install the dependencies in requirements.txt first") from exc
@@ -55,11 +57,24 @@ class HFNextTokenModel:
         self.torch = torch
         self.top_k = top_k
         self.temperature = float(temperature)
+        # Resolve one immutable Hub revision for both model and tokenizer. New
+        # Transformers versions no longer retain _commit_hash on tokenizers.
+        if Path(model_name).is_dir():
+            self.model_name = str(Path(model_name).resolve())
+            self.revision = None
+        else:
+            self.model_name = model_name
+            snapshot = snapshot_download(
+                model_name, allow_patterns=["config.json"], local_files_only=local_files_only
+            )
+            self.revision = Path(snapshot).name
         self.tokenizer = AutoTokenizer.from_pretrained(
-            model_name, local_files_only=local_files_only, trust_remote_code=False
+            self.model_name, revision=self.revision,
+            local_files_only=local_files_only, trust_remote_code=False
         )
         self.model = AutoModelForCausalLM.from_pretrained(
-            model_name,
+            self.model_name,
+            revision=self.revision,
             dtype=dtype,
             local_files_only=local_files_only,
             trust_remote_code=False,

@@ -87,8 +87,8 @@ def embed(args: argparse.Namespace) -> int:
     result = watermark.verify(token_ids, prompt_ids)
     context = {
         "format": "csfw-context-v1",
-        "tokenizer": args.model,
-        "tokenizer_revision": model.tokenizer.init_kwargs.get("_commit_hash"),
+        "tokenizer": model.model_name,
+        "tokenizer_revision": model.revision,
         "prompt_token_ids": prompt_ids,
         "watermark": asdict(config),
     }

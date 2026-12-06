@@ -74,11 +74,24 @@ class HFBackendTests(unittest.TestCase):
 
     def setUp(self):
         tokenizer, model = local_components()
-        with patch.object(AutoTokenizer, "from_pretrained", return_value=tokenizer), \
+        with patch("huggingface_hub.snapshot_download", return_value="/cache/snapshots/" + "a" * 40), \
+             patch.object(AutoTokenizer, "from_pretrained", return_value=tokenizer), \
              patch.object(AutoModelForCausalLM, "from_pretrained", return_value=model):
             self.backend = HFNextTokenModel("local-test-model", top_k=32, device="cpu")
         self.prompt = self.backend.encode_prompt("The river")
         self.backend.start(self.prompt)
+
+    def test_hub_revision_is_shared_by_model_and_tokenizer(self):
+        tokenizer, model = local_components()
+        revision = "b" * 40
+        with patch("huggingface_hub.snapshot_download", return_value=f"/cache/snapshots/{revision}"), \
+             patch.object(AutoTokenizer, "from_pretrained", return_value=tokenizer) as load_tokenizer, \
+             patch.object(AutoModelForCausalLM, "from_pretrained", return_value=model) as load_model:
+            backend = HFNextTokenModel("local-test-model", device="cpu", local_files_only=True)
+        self.assertEqual(backend.revision, revision)
+        for loader in (load_tokenizer, load_model):
+            self.assertEqual(loader.call_args.kwargs["revision"], revision)
+            self.assertTrue(loader.call_args.kwargs["local_files_only"])
 
     def test_cached_logits_match_full_prefix_and_rewind(self):
         backend = self.backend
