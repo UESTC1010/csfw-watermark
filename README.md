@@ -1,6 +1,6 @@
 # CSFW: Quality-Aware Fragile Watermarking
 
-This repository contains the core implementation of **Quality-Aware Fragile Watermarking for Tamper-Sensitive Verification of LLM Outputs** (AAAI 2027).
+This repository contains the official implementation of **Quality-Aware Fragile Watermarking for Tamper-Sensitive Verification of LLM Outputs** (AAAI 2027).
 
 CSFW embeds a fragile watermark during text generation. Overlapping future windows let tokens satisfy deferred watermark obligations, while a keyed recurrent state links verification to the generated prefix. The implementation provides both **hard-deadline** and **soft-to-hard** generation and the corresponding watermark detector.
 
